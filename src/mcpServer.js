@@ -1,0 +1,14 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { listRooms, checkAvailability, findAvailableRooms, bookRoom, cancelBooking } from "./roomRules.js";
+const server=new McpServer({name:"meeting-room-booking-server",version:"1.0.0"});
+const ok=value=>({content:[{type:"text",text:JSON.stringify(value)}]});
+const rejected=value=>({content:[{type:"text",text:JSON.stringify({...value,isError:true})}],isError:true});
+server.tool("list_rooms","List rooms, optionally filtered by minimum capacity and video-call capability.",{minCapacity:z.number().int().min(1).optional(),needsVideo:z.boolean().optional()},async a=>ok({rooms:listRooms(a)}));
+server.tool("check_room_availability","Check a room/date/time and attendee count before booking.",{roomName:z.string().min(1),date:z.string(),startTime:z.string(),endTime:z.string(),attendees:z.number().int().min(1)},async a=>{const r=checkAvailability(a);return r.ok?ok(r):rejected(r);});
+server.tool("find_available_rooms","Find free rooms matching capacity for a date/time; use to suggest alternatives.",{date:z.string(),startTime:z.string(),endTime:z.string(),attendees:z.number().int().min(1),needsVideo:z.boolean().optional(),excludeRoomName:z.string().optional()},async a=>{const r=findAvailableRooms(a);return r.ok?ok(r):rejected(r);});
+server.tool("book_room","Book a room. Always check exact availability first; server validates all rules again.",{employeeId:z.string().min(1),roomName:z.string().min(1),date:z.string(),startTime:z.string(),endTime:z.string(),purpose:z.string().min(1),attendees:z.number().int().min(1)},async a=>{const r=bookRoom(a);return r.ok?ok(r):rejected(r);});
+server.tool("cancel_booking","Cancel only if employee ID matches booking owner.",{employeeId:z.string().min(1),bookingId:z.string().min(1)},async a=>{const r=cancelBooking(a);return r.ok?ok(r):rejected(r);});
+await server.connect(new StdioServerTransport());
+process.on("SIGINT",async()=>{await server.close();process.exit(0);});

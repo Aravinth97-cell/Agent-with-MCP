@@ -1,0 +1,6 @@
+{
+  "name":"meeting-room-booking-assistant","version":"1.0.0","type":"module",
+  "scripts":{"start":"node src/index.js","demo":"node src/demo.js","test:rules":"node --test test/room-rules.test.js"},
+  "engines":{"node":">=20"},
+  "dependencies":{"@modelcontextprotocol/sdk":"^1.12.1","dotenv":"^16.4.7","openai":"^4.86.1","zod":"^3.24.2"}
+}
